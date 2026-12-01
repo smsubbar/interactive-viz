@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Everything Everywhere All At Risk</title>
+    <link href="style.css" rel="stylesheet" />
+    <script src="js/d3.v7.min.js"></script>
+    <script src="js/topojson-client.min.js"></script>
+    </head>
+    <body>
+    <header>
+        <div>
+        <h1>Everything Everywhere All At Risk</h1>
+        <p>Exploring Disaster Risk Across U.S. Counties</p>
+        </div>
+        <div class="controls">
+        <label>Hazard <select id="hazard-select"></select></label>
+        <label>Metric <select id="metric-select"></select></label>
+        <span id="control-note"></span>
+        </div>
+    </header>
+
+    <main>
+        <section id="national">
+        <p class="description"> {Add Description about Map Here} </p>
+        <p class="hint">Click any state to explore its counties.</p>
+        <div class="map-row">
+            <div id="national-map"></div>
+            <div class="legend"></div>
+        </div>
+        </section>
+
+        <section id="state" class="hidden">
+        <div class="state-row">
+            <div class="map-row">
+            <div id="state-map"></div>
+            <div class="legend"></div>
+            </div>
+            <aside>
+            <div id="county-panel" class="card"></div>
+            <div class="card">
+                <h3>Socio-economic breakdown</h3>
+                <div id="bar-chart"></div>
+                <p class="footnote" id="barchart-footnote"></p>
+            </div>
+            </aside>
+        </div>
+        </section>
+    </main>
+
+    <div id="tooltip"></div>
+    <script src="js/script.js"></script>
+    </body>
+</html>
