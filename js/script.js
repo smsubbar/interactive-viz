@@ -26,7 +26,7 @@ const CLASSES = ["Very High", "Relatively High", "Relatively Moderate", "Relativ
 const SHORT = { "Very High": "Very High", "Relatively High": "High", "Relatively Moderate": "Medium",
     "Relatively Low": "Low", "Very Low": "Very Low", none: "No data available" };
 
-// Color ramp for choropleth , correspeonds to CLASSES
+// Color ramp for choropleth , corresponds to CLASSES
 const RAMP = [0.95, 0.75, 0.55, 0.35, 0.15];
 const NO_DATA = "#cccccc"; // gray for counties with no data
 
@@ -150,6 +150,9 @@ function init(topo, data) {
     .text((d) => d[1]);
   // Whenever either dropdown changes, run onControlChange 
   d3.selectAll("select").on("change", onControlChange);
+//   d3.select("#back-btn").on("click", () =>
+//     document.getElementById("national").scrollIntoView({ behavior: "smooth" }));
+
 
   const svg = d3.select("#national-map").append("svg").attr("viewBox", "0 0 975 610");
 
@@ -185,7 +188,7 @@ function onControlChange() {
     recolor();
 }
 
-// Repaints every county for every filter changge
+// Repaints every county for every filter change
 function recolor() {
   d3.selectAll(".county")
     // fill = color. For each shape (f): find its data row -> find its class -> turn into a color
@@ -198,7 +201,7 @@ function recolor() {
 // Builds the legend from scratch each time filter is changes
 function renderLegend() {
     const legends = d3.selectAll(".legend");   
-    // Add " · Wildfire" to the title, for hazard-specific metrics
+    // Add " · {Disaster}" to the title, for hazard-specific metrics
     const hz = ["RISK", "EAL"].includes(state.metric) ? " · " + HAZARDS[state.hazard] : "";
     legends.html(`<h4>${METRICS[state.metric]}${hz}</h4>`);   // wipes old content, adds the title
     // One <div> per class, plus "none" at the end for the gray "no data" entry

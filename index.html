@@ -14,24 +14,29 @@
         <h1>Everything Everywhere All At Risk</h1>
         <p>Exploring Disaster Risk Across U.S. Counties</p>
         </div>
-        <div class="controls">
-        <label>Hazard <select id="hazard-select"></select></label>
-        <label>Metric <select id="metric-select"></select></label>
-        <span id="control-note"></span>
-        </div>
+
     </header>
 
     <main>
         <section id="national">
         <p class="description"> {Add Description about Map Here} </p>
+        <div class="controls">
+            <label>Metric <select id="metric-select"></select></label>
+            <label>Hazard <select id="hazard-select"></select></label>
+            <!-- <span id="control-note"></span> -->
+        </div>
         <p class="hint">Click any state to explore its counties.</p>
         <div class="map-row">
             <div id="national-map"></div>
-            <div class="legend"></div>
+            <div class="legend"> 
         </div>
         </section>
 
         <section id="state" class="hidden">
+        <div class="state-head">
+            <h2 id="state-title"></h2>
+            <button id="back-btn">↑ Back to US map</button>
+        </div>
         <div class="state-row">
             <div class="map-row">
             <div id="state-map"></div>

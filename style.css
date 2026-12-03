@@ -3,14 +3,17 @@ header { display: flex; justify-content: space-between; align-items: center; fle
     padding: 16px 32px; background: #7f1d1d; color: white; position: sticky; top: 0; z-index: 10; }
 header h1 { margin: 0; font-size: 1.5rem; }
 header p { margin: 2px 0 0; opacity: 0.85; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 64px; }
 .controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .controls select { margin-left: 6px; padding: 6px; font-size: 0.95rem; }
-#control-note { font-size: 0.8rem; opacity: 0.9; max-width: 220px; }
-main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 64px; }
+/* #control-note { font-size: 0.8rem; opacity: 0.9; max-width: 220px; } */
 .hint { color: #666666; font-style: italic; }
 .hidden { display: none; }
 .map-row { display: flex; align-items: flex-start; gap: 16px; }
+#national {margin-bottom: 50px;}
 #national-map { flex: 1; }
+#state {margin-top: 100px}
 #state-map { width: 420px; }
 svg { width: 100%; height: auto; }
 
@@ -27,6 +30,8 @@ svg { width: 100%; height: auto; }
 .swatch { width: 18px; height: 18px; border: 1px solid #999999; }
 
 .state-head { display: flex; align-items: center; justify-content: space-between; border-top: 2px solid #ddd; margin-top: 32px; padding-top: 16px; }
+button { padding: 8px 14px; border: 1px solid #7f1d1d; background: white; color: #7f1d1d; border-radius: 4px; cursor: pointer; }
+button:hover { background: #7f1d1d; color: white; }
 .state-row { display: flex; gap: 24px; flex-wrap: wrap; }
 .state-row > .map-row { flex: 1 1 560px; }
 aside { flex: 1 1 380px; display: flex; flex-direction: column; gap: 16px; }
