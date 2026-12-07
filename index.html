@@ -12,24 +12,173 @@
     <header>
         <div>
         <h1>Everything Everywhere All At Risk</h1>
-        <p>Exploring Disaster Risk Across U.S. Counties</p>
         </div>
 
     </header>
 
     <main>
+        <section id="information">
+            <h2>Understanding Disaster Risk Across the United States</h2>
+            <h3>Why look at disaster risk?</h3>
+            <p class="description"> 
+            Climate change is increasing the frequency and severity of many
+            natural hazards, making it increasingly important to understand
+            which communities face the greatest risks and how well they can
+            withstand disasters.
+            </p>
+            <p class="description"> 
+            But disaster risk is about more than just the likelihood of a hurricane,
+            wildfire, or flood. The impact of a disaster also depends on the people
+            and resources in a community, including their ability to prepare for,
+            respond to, and recover from an emergency.
+            </p>
+            <p class="description"> 
+            This interactive map uses data from the Federal Emergency Management
+            Agency (FEMA) and the U.S. Census Bureau to explore how disaster risk
+            varies across the United States. You can compare counties, explore
+            individual hazards, and examine how socioeconomic conditions and
+            community resilience intersect with disaster risk. 
+            </p>
+            <h3>Understanding the National Risk Index</h3>
+            <p class="description">
+                FEMA's National Risk Index (NRI) measures disaster risk
+                across U.S. communities. It considers three main factors:
+            </p>
+            <div class="flip-cards">
+                <button class="flip-card" aria-pressed="false">
+                <span class="flip-inner">
+                <span class="flip-front">
+                    <svg class="flip-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <line x1="12" y1="2" x2="12" y2="22"/>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                    </svg>
+                    <span class="flip-title">Expected Annual Loss</span>
+                    <span class="flip-question">How much economic damage could disasters cause?</span>
+                    <span class="flip-hint">Click to flip</span>
+                </span>
+                <span class="flip-back">
+                    The average dollar loss a county can expect each year from natural hazards,
+                    counting damage to buildings and crops, as well as estimates
+                    of losses associated with injuries and fatalities.
+                    <span class="flip-hint">Click to flip back</span>
+                </span>
+                </span>
+                </button>
+
+                <button class="flip-card" aria-pressed="false">
+                <span class="flip-inner">
+                <span class="flip-front">
+                    <svg class="flip-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    <span class="flip-title">Social Vulnerability</span>
+                    <span class="flip-question">How might people be affected by disasters?</span>
+                    <span class="flip-hint">Click to flip</span>
+                </span>
+                <span class="flip-back">
+                    How susceptible a community's population is to the impacts
+                    of natural hazards, based on factors such as poverty, age,
+                    disability, and access to resources.
+                    <span class="flip-hint">Click to flip back</span>
+                </span>
+                </span>
+                </button>
+
+                <button class="flip-card" aria-pressed="false">
+                <span class="flip-inner">
+                <span class="flip-front">
+                    <svg class="flip-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <span class="flip-title">Community Resilience</span>
+                    <span class="flip-question">How well can communities prepare and recover?</span>
+                    <span class="flip-hint">Click to flip</span>
+                </span>
+                <span class="flip-back">
+                A community's ability to prepare for, withstand, and recover
+                from natural hazards, based on its social, economic, and
+                institutional resources.
+                    <span class="flip-hint">Click to flip back</span>
+                </span>
+                </span>
+                </button>
+            </div>
+            <h4>How to Interpret the Scores</h4>
+            <p class="description">
+            Risk, Social Vulnerability, and Community Resilience scores are
+            expressed as percentiles from 0 to 100. These scores show how a
+            county compares with other counties across the U.S.
+            </p>
+            <ul class="description">
+                <li>A higher Risk Score means greater relative disaster risk.</li>
+                <li>A higher Social Vulnerability score means greater relative social vulnerability.</li>
+                <li>A higher Community Resilience score means greater relative resilience.</li>
+                <li>Expected Annual Loss is measured in dollars rather than percentiles.</li>
+            </ul> 
+            <p class="description">
+            Importantly, these scores are relative comparisons, not predictions of exactly what will happen in a particular county.
+            </p>
+        </section>
+
         <section id="national">
-        <p class="description"> {Add Description about Map Here} </p>
-        <div class="controls">
-            <label>Metric <select id="metric-select"></select></label>
-            <label>Hazard <select id="hazard-select"></select></label>
-            <!-- <span id="control-note"></span> -->
-        </div>
-        <p class="hint">Click any state to explore its counties.</p>
-        <div class="map-row">
-            <div id="national-map"></div>
-            <div class="legend"> 
-        </div>
+            <h2>Explore Disaster Risk by County</h2>
+            <p class="description">
+                Select a hazard and metric to see how disaster risk varies
+                across the United States.
+            </p>
+            <div class="controls">
+                <label>Metric <select id="metric-select"></select></label>
+                <label>Hazard <select id="hazard-select"></select></label>
+                <!-- <span id="control-note"></span> -->
+            </div>
+            <p class="hint">Click any state to explore its counties.</p>
+            <div class="map-row">
+                <div id="national-map"></div>
+                <div class="legend"></div>
+            </div>
+
+            <h3>Understanding the Metrics</h3>
+            <p class="description">
+                FEMA classifies counties into five categories: Very Low,
+                Relatively Low, Relatively Moderate, Relatively High, and Very High.
+                The map legend shortens these to Very Low, Low, Medium, High, and Very High.
+            </p>
+            <p class="description">
+                How FEMA draws the lines between categories depends on the metric:
+            </p>
+            <ul class="description">
+                <li>
+                    <strong>Risk Score and Expected Annual Loss</strong> use k-means
+                    clustering, a statistical method that groups counties with similar
+                    values. Because the groups come from the data itself, there are no
+                    fixed cutoffs, and the boundaries are different for each hazard.
+                </li>
+                <li>
+                    <strong>Social Vulnerability and Community Resilience</strong> use
+                    fixed percentile ranges: 0–20 is Very Low, 20–40 is Relatively Low,
+                    40–60 is Relatively Moderate, 60–80 is Relatively High, and 80–100
+                    is Very High.
+                </li>
+            </ul>
+            <p class="description">
+                The numerical ranges under each category in the legend show the lowest
+                and highest values among counties in each category for the
+                selected metric and hazard. They update as you change your
+                selections.
+            </p>
+            <p class="description">
+                In other words, the colors show how counties compare with one
+                another, rather than indicating fixed thresholds of risk.
+            </p>
+            <p class="description">
+                Gray counties have no rating for the selected metric or hazard.
+                Light gray means the hazard doesn't apply to that county, or
+                FEMA expects no losses from it. Dark gray means FEMA hasn't
+                rated the county or doesn't have enough data.
+            </p>
         </section>
 
         <section id="state" class="hidden">
@@ -51,6 +200,42 @@
             </div>
             </aside>
         </div>
+        </section>
+        <section id="about">
+            <h2>About the Data</h2>
+
+            <h3>Data Sources</h3>
+            <p class="description">
+                This visualization combines two publicly available datasets:
+            </p>
+
+            <h4>FEMA National Risk Index (NRI)</h4>
+            <p class="description">
+                Provides county-level information on overall disaster risk,
+                18 natural hazards, expected annual losses, social vulnerability,
+                and community resilience.
+            </p>
+            <p class="source">
+                Source: <a href="https://www.fema.gov/flood-maps/products-tools/national-risk-index">FEMA National Risk Index</a><br>
+                Version: 1.20 (December 2025)
+            </p>
+
+            <h4>U.S. Census Bureau American Community Survey (ACS), 2024 5-Year Estimates</h4>
+            <p class="description">
+                Provides demographic and socioeconomic information that helps
+                explain the characteristics of communities exposed to disaster
+                risk. Selected indicators include poverty, age, disability,
+                unemployment, and access to vehicles.
+            </p>
+            <p class="source">
+                Source: <a href="https://data.census.gov/">U.S. Census Bureau</a>
+            </p>
+
+            <p class="description">
+                <strong>Geographic coverage:</strong> The 50 U.S. states.
+                Numerical ranges in the map legend are calculated using counties
+                within these states.
+            </p>
         </section>
     </main>
 

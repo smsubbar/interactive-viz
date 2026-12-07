@@ -11,44 +11,51 @@
 
 /* ---------- CONFIG ---------- */
 const HAZARDS = {
-    ALL: "All hazards", AVLN: "Avalanche", CFLD: "Coastal Flooding", CWAV: "Cold Wave",
-    DRGT: "Drought", ERQK: "Earthquake", HAIL: "Hail", HWAV: "Heat Wave", HRCN: "Hurricane",
-    IFLD: "Inland Flooding", ISTM: "Ice Storm", LNDS: "Landslide", LTNG: "Lightning",
-    SWND: "Strong Wind", TRND: "Tornado", TSUN: "Tsunami", VLCN: "Volcanic Activity",
+    ALL: "All hazards", AVLN: "Avalanche", CFLD: "Coastal Flooding", 
+    CWAV: "Cold Wave", DRGT: "Drought", ERQK: "Earthquake", HAIL: "Hail", 
+    HWAV: "Heat Wave", HRCN: "Hurricane",IFLD: "Inland Flooding", 
+    ISTM: "Ice Storm", LNDS: "Landslide", LTNG: "Lightning",SWND: "Strong Wind", 
+    TRND: "Tornado", TSUN: "Tsunami", VLCN: "Volcanic Activity",
     WFIR: "Wildfire", WNTW: "Winter Weather",
 };
-const METRICS = { RISK: "Risk Score", EAL: "Expected Annual Loss", SOVI: "Social Vulnerability", RESL: "Community Resilience" };
+const METRICS = { RISK: "Risk Score", EAL: "Expected Annual Loss", 
+    SOVI: "Social Vulnerability", RESL: "Community Resilience" };
 
 // NRI Ratings (in order as needs to be shown in legend - top to bottom)
-const CLASSES = ["Very High", "Relatively High", "Relatively Moderate", "Relatively Low", "Very Low"];
+const CLASSES = ["Very High", "Relatively High", "Relatively Moderate", 
+    "Relatively Low", "Very Low"];
 
 // shorter labels, includes no data label
-const SHORT = { "Very High": "Very High", "Relatively High": "High", "Relatively Moderate": "Medium",
-    "Relatively Low": "Low", "Very Low": "Very Low", none: "No data available" };
+const SHORT = { "Very High": "Very High", "Relatively High": "High", 
+    "Relatively Moderate": "Medium","Relatively Low": "Low", "Very Low": "Very Low", 
+    na: "No Rating", unavail: "Data unavailable"
+};
 
 // Color ramp for choropleth , corresponds to CLASSES
 const RAMP = [0.95, 0.75, 0.55, 0.35, 0.15];
-const NO_DATA = "#cccccc"; // gray for counties with no data
+const NA_COLOR = "#e6e6e6";       // FEMA: "Not Applicable"
+const UNAVAIL_COLOR= "#8a8a8a";  // FEMA: "Insufficient Data" / "No Rating", or county missing
 
 //  2-digit state codes of territories - will be omitted later 
-const NON_STATES = ["11", "60", "66", "69", "72", "78"];
+const NON_STATES = ["11","60", "66", "69", "72", "78"];
 
 
 // The bars in the county bar chart with bin labels
 const MEASURES = [
-    { key: "rate_over_65", label: "Seniors" },
-    { key: "rate_under_18", label: "Youth" },
-    { key: "disability_rate", label: "Disability" },
-    { key: "total_poverty_rate", label: "Poverty" },
-    { key: "rate_zero_vehicle", label: "No vehicle" },
-    { key: "unemployment_rate_over16", label: "Unemployed" },
+    { key: "rate_over_65", label: "Seniors", national: 17.2 },
+    { key: "rate_under_18", label: "Youth", national: 22 },
+    { key: "disability_rate", label: "Disability", national: 13.3 },
+    { key: "total_poverty_rate", label: "Poverty", national: 12.5 },
+    { key: "rate_zero_vehicle", label: "No vehicle", national: 8.4 },
+    { key: "unemployment_rate_over16", label: "Unemployed", national: 5.2 },
 
 // .map() is similar/equivalent to Python map()
 ].map((m, i) => ({ ...m, color: d3.schemeTableau10[i] }));
 
 // A method for app to keep temporary memory of what filters were chosen between
 // national and state maps. Note: Got this from Claude.
-const state = { hazard: "ALL", metric: "RISK", stateFips: null, county: null, selected: new Set() };
+const state = { hazard: "ALL", metric: "RISK", stateFips: null, county: null, 
+    selected: new Set() };
     // Uses Set to hold the legend classes the user has clicked.
 
 // information for state level zoom that will be filled in later 
@@ -58,9 +65,12 @@ let rows, byFips, counties, borders;
 /* ---------- HELPERS ---------- */
 
 // Number formatters, based on formats used in static viz project
-const fmtNum = (v) => (v == null ? "N/A" : d3.format(".1f")(v));       // 57.5678 -> "57.6"
-const fmtUSD = (v) => (v == null ? "N/A" : d3.format("$,.0f")(v));     // 19756870 -> "$19,756,870"
-const fmtPct = (v) => (v == null ? "N/A" : v + "%");                   // 11.3 -> "11.3%"
+const fmtNum = (v) => (v == null ? "N/A" : d3.format(".1f")(v)); // 57.56 -> "57.6"
+const fmtUSD = (v) => (v == null ? "N/A" : v > 0 && v < 1 ? "<$1" : 
+    d3.format("$,.0f")(v)); // 1000 -> "$1,000"
+const fmtCompactUSD = (v) => v === 0 ? "$0" : v < 1 ? "<$1" : 
+    d3.format("$.2s")(v).replace("G", "B"); // For sub-$1 values
+const fmtPct = (v) => (v == null ? "N/A" : v + "%"); // 11.3 -> "11.3%"
 
 // Given one county's row of data (d), look up the right column for whatever
 // hazard + metric is currently picked. Returns the rating, which decides the color
@@ -68,32 +78,71 @@ const fmtPct = (v) => (v == null ? "N/A" : v + "%");                   // 11.3 -
 function getMetric(d) {
     if (!d) return { rating: null, text: "No data" };   // checks if county is in CSV
     const h = state.hazard;                             // e.g. "WFIR"
+    let rating, value, fmt = fmtNum;
     // Ignore Social vulnerability and resilience since don't depend on the hazard
-    if (state.metric === "SOVI") return { rating: d.SOVI_RATNG, text: fmtNum(d.SOVI_SCORE) };
-    if (state.metric === "RESL") return { rating: d.RESL_RATNG, text: fmtNum(d.RESL_SCORE) };
+    if (state.metric === "SOVI") { rating = d.SOVI_RATNG; value = d.SOVI_SCORE; }
+    else if (state.metric === "RESL") { rating = d.RESL_RATNG; value = d.RESL_SCORE; }
     // Uses f-string equivalent to build hazard-specific metrics
-    if (state.metric === "RISK")
-    return h === "ALL" ? { rating: d.RISK_RATNG, text: fmtNum(d.RISK_SCORE) }
-                        : { rating: d[h + "_RISKR"], text: fmtNum(d[h + "_RISKS"]) };
-    // Expected Annual Loss 
-    return h === "ALL" ? { rating: d.EAL_RATNG, text: fmtUSD(d.EAL_VALT) }
-                        : { rating: d[h + "_EALR"], text: fmtUSD(d[h + "_EALT"]) };
+    else if (state.metric === "RISK") {
+        rating = h === "ALL" ? d.RISK_RATNG : d[h + "_RISKR"];
+        value  = h === "ALL" ? d.RISK_SCORE : d[h + "_RISKS"];
+    // Expected Annual Loss ($)
+    } else {                                   
+        fmt = fmtUSD;
+        rating = h === "ALL" ? d.EAL_RATNG : d[h + "_EALR"];
+        value  = h === "ALL" ? d.EAL_VALT : d[h + "_EALT"];
+    }
+    // Only show value when the county has one of the five ratings
+    if (!CLASSES.includes(rating)) value = null;
+    return { rating, value, text: fmt(value) };
 }
 
 // Sorts ratings into legend classes
-const classOf = (d) => (CLASSES.includes(getMetric(d).rating) ? getMetric(d).rating : "none");
+// Sorts ratings into legend classes
+const classOf = (d) => {
+    if (!d) return "unavail"; // map shape with no data row
+    const r = getMetric(d).rating;
+    if (CLASSES.includes(r)) return r;
+    const t = typeof r === "string" ? r.trim().toLowerCase() : "";
+    if (t === "not applicable" || t === "no expected annual losses") return "na";
+    // Risk is "No Rating" when this hazard's EAL is $0, so match the EAL map
+    if (t === "no rating" && state.metric === "RISK" && state.hazard !== "ALL" &&
+        String(d[state.hazard + "_EALR"]).trim().toLowerCase() === "no expected annual losses") return "na";
+    // "No Rating", "Insufficient Data", or blank
+    return "unavail";
+};
 
 // Sorts classes into color ramp
 // Reverse  Community Resilience  High = good, Low = Bad
 function rampColor(cls) {
-    const idx = CLASSES.indexOf(cls);        // position in the list: 0 to 4, or -1 if not found
-    if (idx < 0) return NO_DATA;             // not found -> gray
-    // "a ? b : c" = if a is true use b, otherwise c. For resilience, flip the position (4 - idx)
-    // so Very High (0) becomes 4 (pale yellow) and Very Low (4) becomes 0 (dark red).
+    if (cls === "na") return NA_COLOR;
+    if (cls === "unavail") return UNAVAIL_COLOR;
+    const idx = CLASSES.indexOf(cls);
+    if (idx < 0) return UNAVAIL_COLOR;   
     return d3.interpolateYlOrRd(RAMP[state.metric === "RESL" ? 4 - idx : idx]);
 }
 
+// For each rating class, find the lowest and highest value currently on the map.
+// d3.extent returns [min, max]; classes with no counties get null.
+function classRanges() {
+    const ranges = {};
+    for (const cls of CLASSES) {
+        const vals = rows
+            .filter((d) => classOf(d) === cls && getMetric(d).value != null)
+            .map((d) => getMetric(d).value);
+        ranges[cls] = vals.length ? d3.extent(vals) : null;
+    }
+    return ranges;
+}
 
+function noDataCounts() {
+    const c = { na: 0, unavail: 0 };
+    counties.forEach((f) => {
+        const k = classOf(byFips.get(f.id));
+        if (k in c) c[k]++;
+    });
+    return c;
+}
 /* ---------- LOAD DATA ---------- */
 
 // Since d3.csv reads csv file as text, this function uses regex to figure out 
@@ -103,9 +152,9 @@ function rampColor(cls) {
 // and Claude.
 const TEXT = /FIPS|STATE|COUNTY|RATNG|RISKR|EALR/i;
 const parseRow = (r) => {
-    for (const k in r) {                              // k = each column name in this row
-    if (r[k] === "") r[k] = null;                     // blank cell -> null (otherwise +"" becomes 0!)
-    else if (!TEXT.test(k)) r[k] = +r[k];             // the + turns text into a number
+    for (const k in r) {// k = each column name in this row
+    if (r[k] === "") r[k] = null; // blank cell -> null (otherwise +"" becomes 0!)
+    else if (!TEXT.test(k)) r[k] = +r[k]; // the + turns text into a number
     }
     return r;
 };
@@ -125,22 +174,17 @@ function init(topo, data) {
     rows = data;
     // Connect map to dataset
     byFips = new Map(rows.map((d) => [d.fips, d]));
-
-    // Find median for each bar chart metric for national median values
-    MEASURES.forEach((m) => (m.median = d3.median(rows, (d) => d[m.key])));
-
     // Add footnote to bar chart
     d3.select("#barchart-footnote").text(
-    "Black lines show the median U.S. county rates: " +
-    MEASURES.map((m) => `${m.label} ${d3.format(".1f")(m.median)}%`).join(", ") + "."
+    "Black lines show the U.S. rates based on ACS 2024 5-Year Estimates: " +
+    MEASURES.filter((m) => m.national != null)
+        .map((m) => `${m.label} ${m.national}%`).join(", ") + "."
 );
-
   // Filter map to 50 states 
   counties = topojson.feature(topo, topo.objects.counties).features
     .filter((f) => !NON_STATES.includes(f.id.slice(0, 2)));
   // The state outlines (the darker lines between states), drawn on top of the counties
   borders = topojson.mesh(topo, topo.objects.states, (a, b) => a !== b);
-
   // Dropdowns
   d3.select("#hazard-select").selectAll("option").data(Object.entries(HAZARDS)).join("option")
     .attr("value", (d) => d[0])
@@ -152,10 +196,7 @@ function init(topo, data) {
   d3.selectAll("select").on("change", onControlChange);
 //   d3.select("#back-btn").on("click", () =>
 //     document.getElementById("national").scrollIntoView({ behavior: "smooth" }));
-
-
   const svg = d3.select("#national-map").append("svg").attr("viewBox", "0 0 975 610");
-
   svg.append("g").selectAll("path").data(counties).join("path")
     .attr("class", "county")
     .attr("d", d3.geoPath())
@@ -164,11 +205,20 @@ function init(topo, data) {
     // clicking a county opens its STATE; slice(0, 2) pulls the state code out of the county code
     .on("click", (e, f) => openState(f.id.slice(0, 2)));
   svg.append("path").datum(borders).attr("class", "state-border").attr("d", d3.geoPath());
-
-  renderLegend();   // draws the legend
-  recolor();        // colors the counties for the first time
+  renderLegend(); // draws the legend
+  recolor(); // colors the counties for the first time
 }
 
+/* ---------- FLIP CARDS ---------- */
+// Note: Flip card technique derived from 
+    // MDN backface-visibility, https://dev.to/nicm42/flip-cards-3dpm.
+    // Click toggle and accessibility additions written with help from Claude.
+
+// Clicking a card adds or removes the "flipped" class; the CSS does the animation
+d3.selectAll(".flip-card").on("click", function () {
+    const flipped = this.classList.toggle("flipped");
+    this.setAttribute("aria-pressed", flipped); // tells screen readers whether it's flipped
+});
 
 /* ---------- UPDATES ---------- */
 
@@ -200,22 +250,37 @@ function recolor() {
 
 // Builds the legend from scratch each time filter is changes
 function renderLegend() {
-    const legends = d3.selectAll(".legend");   
-    // Add " · {Disaster}" to the title, for hazard-specific metrics
+    const legends = d3.selectAll(".legend");
+    const ranges = classRanges();
+    const counts = noDataCounts();
+    const f = state.metric === "EAL" ? fmtCompactUSD : fmtNum;
+    const rangeText = (k) => ranges[k] ? `${f(ranges[k][0])} – ${f(ranges[k][1])}` : "no counties";
+    // Shows the five classes and a "No data" group 
+    const items = [...CLASSES];
+    if (counts.na > 0 || counts.unavail > 0) items.push("head");
+    if (counts.na > 0) items.push("na");
+    if (counts.unavail > 0) items.push("unavail");
+    // If a no-data row vanished (e.g. you switched metric), forget that it was clicked
+    // Note: Used Claude to help write this statement
+    [...state.selected].forEach((k) => { if (!items.includes(k)) state.selected.delete(k); });
     const hz = ["RISK", "EAL"].includes(state.metric) ? " · " + HAZARDS[state.hazard] : "";
-    legends.html(`<h4>${METRICS[state.metric]}${hz}</h4>`);   // wipes old content, adds the title
-    // One <div> per class, plus "none" at the end for the gray "no data" entry
-    legends.selectAll("div").data([...CLASSES, "none"]).join("div")
-    .attr("class", (k) => "legend-item" + (state.selected.has(k) ? " on" : ""))   // adds "on" if clicked
-    .html((k) => `<span class="swatch" style="background:${rampColor(k)}"></span>${SHORT[k]}`)
-    .on("click", (e, k) => {
-        // Clicking a legend item: if it's already selected, remove it; if not, add it
-        state.selected.has(k) ? state.selected.delete(k) : state.selected.add(k);
-        renderLegend();   // redraw the legend (to show which ones are "on")
-        recolor();        // fade out  counties that don't match
-    });
+    legends.html(`<h4>${METRICS[state.metric]}${hz}</h4><p class="legend-note">Range of values in each class</p>`);
+    legends.selectAll("div").data(items).join("div")
+        .attr("class", (k) => k === "head" ? "legend-head" : "legend-item" + (state.selected.has(k) ? " on" : ""))
+        .html((k) => {
+            if (k === "head") return "No data available";
+            const n = counts[k];
+            const detail = CLASSES.includes(k) ? rangeText(k) : `${n} ${n === 1 ? "county" : "counties"}`;
+            return `<span class="swatch" style="background:${rampColor(k)}"></span>
+                <span>${SHORT[k]}<small class="range">${detail}</small></span>`;
+        })
+        .on("click", (e, k) => {
+            if (k === "head") return;   // heading isn't clickable
+            state.selected.has(k) ? state.selected.delete(k) : state.selected.add(k);
+            renderLegend();
+            recolor();
+        });
 }
-
 
 /* ---------- STATE VIEW ---------- */
 
@@ -282,7 +347,8 @@ function drawBars(d) {
     const w = 420, h = 260, m = { t: 20, r: 10, b: 30, l: 35 };
     const svg = d3.select("#bar-chart").html("").append("svg").attr("viewBox", `0 0 ${w} ${h}`);
     // No county selected -> show a message 
-    if (!d) return svg.append("text").attr("x", 10).attr("y", 30).text("Select a county to see its profile.");
+    if (!d) return svg.append("text").attr("x", 10).attr("y", 30)
+        .text("Select a county to see its profile.");
 
     // function that retrieves county's value for a metric
     const val = (k) => d[k.key] ?? 0;
@@ -290,7 +356,8 @@ function drawBars(d) {
     // x label
     const x = d3.scaleBand(MEASURES.map((k) => k.label), [m.l, w - m.r]).padding(0.25);
     // y label
-    const y = d3.scaleLinear([0, d3.max(MEASURES, (k) => Math.max(val(k), k.median)) * 1.15], [h - m.b, m.t]).nice();
+    const y = d3.scaleLinear([0, d3.max(MEASURES, (k) => 
+        Math.max(val(k), k.national ?? 0)) * 1.15], [h - m.b, m.t]).nice();
 
     // Axes
     svg.append("g").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5));
@@ -305,12 +372,12 @@ function drawBars(d) {
     .attr("fill", (k) => k.color);
 
     // Black tick for median county values
-    svg.selectAll("line.median").data(MEASURES).join("line") 
+    svg.selectAll("line.median").data(MEASURES.filter((k) => k.national != null)).join("line")
     .attr("class", "median")
-    .attr("x1", (k) => x(k.label) - 4)                      
-    .attr("x2", (k) => x(k.label) + x.bandwidth() + 4)     
-    .attr("y1", (k) => y(k.median))                         // y1 = y2 makes the line flat
-    .attr("y2", (k) => y(k.median));
+    .attr("x1", (k) => x(k.label) - 4)
+    .attr("x2", (k) => x(k.label) + x.bandwidth() + 4)
+    .attr("y1", (k) => y(k.national))
+    .attr("y2", (k) => y(k.national));
 
     // bar chart value labels
     svg.selectAll("text.val").data(MEASURES).join("text")
@@ -321,20 +388,23 @@ function drawBars(d) {
     .text((k) => (d[k.key] == null ? "–" : d[k.key] + "%"));
 
     // Small key in the top-right corner explaining the black tick
-    svg.append("text").attr("x", w - m.r).attr("y", 10).attr("text-anchor", "end").text("▬ national median");
+svg.append("text").attr("x", w - m.r).attr("y", 10).attr("text-anchor", "end").text("▬ National Rate");
 }
 
 
 /* ---------- TOOLTIP ---------- */
 
 function showTip(e, f) {
-    const d = byFips.get(f.id);   
-    const m = getMetric(d);       // its rating + text for the current dropdown choices
+    const d = byFips.get(f.id);
+    const m = getMetric(d);
+    const k = classOf(d);
+    const status = CLASSES.includes(k) ? m.rating : SHORT[k];  
     d3.select("#tooltip")
-    .style("display", "block")                  
-    .style("left", e.pageX + 14 + "px")         // place to right of the cursor
-    .style("top", e.pageY + 14 + "px")          // place below cursor
-    .html(d ? `<b>${d.COUNTY} ${d.COUNTYTYPE}, ${d.STATEABBRV}</b><br>${METRICS[state.metric]}: ${m.text}<br>${m.rating || "No data"}`
-            : "No data available");
+        .style("display", "block")
+        .style("left", e.pageX + 14 + "px")
+        .style("top", e.pageY + 14 + "px")
+        .html(d ? `<b>${d.COUNTY} ${d.COUNTYTYPE}, ${d.STATEABBRV}</b>
+            <br>${METRICS[state.metric]}: ${m.text}<br>${status}`
+                : "Data unavailable (county not in dataset)");
 }
 function hideTip() { d3.select("#tooltip").style("display", "none"); }
