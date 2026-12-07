@@ -194,8 +194,8 @@ function init(topo, data) {
     .text((d) => d[1]);
   // Whenever either dropdown changes, run onControlChange 
   d3.selectAll("select").on("change", onControlChange);
-//   d3.select("#back-btn").on("click", () =>
-//     document.getElementById("national").scrollIntoView({ behavior: "smooth" }));
+  d3.select("#back-btn").on("click", () =>
+    document.getElementById("national").scrollIntoView({ behavior: "smooth" }));
   const svg = d3.select("#national-map").append("svg").attr("viewBox", "0 0 975 610");
   svg.append("g").selectAll("path").data(counties).join("path")
     .attr("class", "county")
