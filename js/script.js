@@ -470,7 +470,7 @@ function showPanel(id, d) {
     <p class="footnote">Badge colors match the map legend. For Community Resilience the scale is reversed: red means low resilience.</p>`);
 }
 
-/* ---------- BAR CHART (custom D3) ---------- */
+/* ---------- BAR CHART ---------- */
 
 // Draws the six-bar chart for one county (d)
 function drawBars(d) {
@@ -500,6 +500,7 @@ function drawBars(d) {
       [m.l, w - m.r],
     )
     .padding(0.25);
+
   // y label
   const y = d3
     .scaleLinear(
@@ -529,7 +530,7 @@ function drawBars(d) {
     .attr("height", (k) => y(0) - y(val(k)))
     .attr("fill", (k) => k.color);
 
-  // Black tick for median county values
+  // Black tick for national rates (called "median" from previous iteration)
   svg
     .selectAll("line.median")
     .data(MEASURES.filter((k) => k.national != null))
