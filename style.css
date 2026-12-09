@@ -1,6 +1,6 @@
 body { font-family: "Helvetica Neue", Arial, sans-serif; margin: 0; background: #faf8f5; color: #2b2b2b; }
 header { align-items: center; gap: 12px;padding: 16px 32px; background: #7f1d1d; color: white; }
-header h1 { margin: 0; font-size: 4.75rem; text-align: center;}
+header h1 { margin: 0; font-size: 4rem; text-align: center;}
 
 main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 64px; }
 
@@ -84,6 +84,8 @@ aside { flex: 1 1 380px; display: flex; flex-direction: column; gap: 16px; }
 .card { background: white; border: 1px solid #dddddd; border-radius: 6px; padding: 14px 18px; }
 .card h3 { margin: 0 0 8px; }
 .card ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; }
+.rating-badge { display: inline-block; padding: 1px 9px; margin-left: 4px; border-radius: 10px;
+    font-size: 0.8rem; font-weight: bold; border: 1px solid rgba(0, 0, 0, 0.15); }
 .median { stroke: black; stroke-width: 2; }
 #bar-chart text { font-size: 10px; }
 .footnote { font-size: 0.75rem; color: #666666; margin: 8px 0 0; }

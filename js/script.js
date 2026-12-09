@@ -28,7 +28,7 @@ const CLASSES = ["Very High", "Relatively High", "Relatively Moderate",
 // shorter labels, includes no data label
 const SHORT = { "Very High": "Very High", "Relatively High": "High", 
     "Relatively Moderate": "Medium","Relatively Low": "Low", "Very Low": "Very Low", 
-    na: "No Rating", unavail: "Data unavailable"
+    na: "No Expected Loss", unavail: "Data unavailable"
 };
 
 // Color ramp for choropleth , corresponds to CLASSES
@@ -98,7 +98,6 @@ function getMetric(d) {
 }
 
 // Sorts ratings into legend classes
-// Sorts ratings into legend classes
 const classOf = (d) => {
     if (!d) return "unavail"; // map shape with no data row
     const r = getMetric(d).rating;
@@ -112,14 +111,27 @@ const classOf = (d) => {
     return "unavail";
 };
 
+// Colors rating text. "reverse" flips the scale, used for Community Resilience (high = good)
+function ratingColor(rating, reverse = false) {
+    const idx = CLASSES.indexOf(rating);
+    if (idx < 0) return UNAVAIL_COLOR;
+    return d3.interpolateYlOrRd(RAMP[reverse ? 4 - idx : idx]);
+}
+
+// A small colored label. d3.lab(...).l is how light a color is (0 = black, 100 = white),
+// so light fills get dark text and dark fills get white text.
+function ratingBadge(rating, reverse = false) {
+    const bg = ratingColor(rating, reverse);
+    const fg = d3.lab(bg).l > 65 ? "#2b2b2b" : "#ffffff";
+    return `<span class="rating-badge" style="background:${bg};color:${fg}">${SHORT[rating] ?? rating ?? "N/A"}</span>`;
+}
+
 // Sorts classes into color ramp
 // Reverse  Community Resilience  High = good, Low = Bad
 function rampColor(cls) {
     if (cls === "na") return NA_COLOR;
     if (cls === "unavail") return UNAVAIL_COLOR;
-    const idx = CLASSES.indexOf(cls);
-    if (idx < 0) return UNAVAIL_COLOR;   
-    return d3.interpolateYlOrRd(RAMP[state.metric === "RESL" ? 4 - idx : idx]);
+    return ratingColor(cls, state.metric === "RESL");
 }
 
 // For each rating class, find the lowest and highest value currently on the map.
@@ -143,6 +155,7 @@ function noDataCounts() {
     });
     return c;
 }
+
 /* ---------- LOAD DATA ---------- */
 
 // Since d3.csv reads csv file as text, this function uses regex to figure out 
@@ -330,13 +343,14 @@ function showPanel(id, d) {
     if (!d) return panel.html("<h3>Selected County</h3><p>No data available for this county.</p>");
     // The ${...} parts get replaced with real values from the county's row
     panel.html(`<h3>${d.COUNTY} ${d.COUNTYTYPE}, ${d.STATEABBRV}</h3><ul>
-    <li>Risk Score: ${fmtNum(d.RISK_SCORE)} (${d.RISK_RATNG})</li>
-    <li>Expected Annual Loss: ${fmtUSD(d.EAL_VALT)}</li>
-    <li>Community Resilience: ${fmtNum(d.RESL_SCORE)} (${d.RESL_RATNG})</li>
-    <li>Social Vulnerability: ${fmtNum(d.SOVI_SCORE)} (${d.SOVI_RATNG})</li>
+    <li>Risk Score: ${fmtNum(d.RISK_SCORE)} ${ratingBadge(d.RISK_RATNG)}</li>
+    <li>Expected Annual Loss: ${fmtUSD(d.EAL_VALT)} ${ratingBadge(d.EAL_RATNG)}</li>
+    <li>Community Resilience: ${fmtNum(d.RESL_SCORE)} ${ratingBadge(d.RESL_RATNG, true)}</li>
+    <li>Social Vulnerability: ${fmtNum(d.SOVI_SCORE)} ${ratingBadge(d.SOVI_RATNG)}</li>
     <li>Median Income: ${fmtUSD(d.hh_median_income)}</li>
     <li>Poverty Rate: ${fmtPct(d.total_poverty_rate)}</li>
-    <li>Unemployment: ${fmtPct(d.unemployment_rate_over16)}</li></ul>`);
+    <li>Unemployment: ${fmtPct(d.unemployment_rate_over16)}</li></ul>
+    <p class="footnote">Badge colors match the map legend. For Community Resilience the scale is reversed: red means low resilience.</p>`);
 }
 
 
